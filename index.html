@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>계산기</title>
+  <title>공학용 계산기</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -12,223 +12,600 @@
       justify-content: center;
       align-items: center;
       min-height: 100vh;
-      background: #1a1a2e;
-      font-family: 'Segoe UI', sans-serif;
+      background: #0d1117;
+      font-family: 'Segoe UI', 'SF Pro Text', 'Helvetica Neue', sans-serif;
     }
 
     .calculator {
-      background: #16213e;
-      border-radius: 20px;
-      padding: 24px;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-      width: 320px;
+      background: #161b22;
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.06);
+      width: 400px;
     }
 
     .display {
-      background: #0f3460;
-      border-radius: 12px;
-      padding: 16px 20px;
-      margin-bottom: 20px;
+      background: #0d1117;
+      border-radius: 16px;
+      padding: 16px 20px 14px;
+      margin-bottom: 18px;
+      min-height: 130px;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .mode-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.8px;
+    }
+
+    .badge-angle { background: #1f6feb; color: #fff; }
+
+    .badge-2nd {
+      background: #6e40c9;
+      color: #fff;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    .badge-2nd.on { opacity: 1; }
+
+    .expr {
+      color: #6e7681;
+      font-size: 13px;
       text-align: right;
-    }
-
-    .display .expression {
-      color: #a0aec0;
-      font-size: 14px;
-      min-height: 20px;
-      margin-bottom: 8px;
+      min-height: 18px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      margin-bottom: 6px;
     }
 
-    .display .result {
-      color: #e2e8f0;
-      font-size: 36px;
+    .result {
+      color: #e6edf3;
+      font-size: 44px;
       font-weight: 300;
+      text-align: right;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      line-height: 1;
+      transition: font-size 0.1s, opacity 0.1s;
     }
+    .result.md { font-size: 32px; }
+    .result.sm { font-size: 22px; }
+    .result.preview { opacity: 0.55; }
 
     .buttons {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
     }
 
     button {
-      padding: 18px;
+      padding: 14px 4px;
       border: none;
-      border-radius: 12px;
-      font-size: 18px;
+      border-radius: 11px;
+      font-size: 14px;
       font-weight: 500;
       cursor: pointer;
-      transition: transform 0.1s, opacity 0.1s;
+      transition: transform 0.07s, filter 0.07s;
       outline: none;
+      user-select: none;
+      -webkit-user-select: none;
     }
+    button:active { transform: scale(0.90); filter: brightness(0.78); }
 
-    button:active { transform: scale(0.93); opacity: 0.8; }
-
-    .btn-number {
-      background: #1a1a2e;
-      color: #e2e8f0;
+    /* Number buttons */
+    .n {
+      background: #21262d;
+      color: #e6edf3;
+      font-size: 19px;
+      font-weight: 600;
     }
+    .n:hover { background: #2d333b; }
 
-    .btn-number:hover { background: #252545; }
-
-    .btn-operator {
-      background: #e94560;
-      color: white;
+    /* Operator buttons */
+    .op {
+      background: #c0392b;
+      color: #fff;
     }
+    .op:hover { background: #e74c3c; }
 
-    .btn-operator:hover { background: #ff5577; }
+    /* Scientific function buttons */
+    .fn {
+      background: #1c2128;
+      color: #79c0ff;
+      border: 1px solid #30363d;
+      font-size: 13px;
+    }
+    .fn:hover { background: #21262d; border-color: #58a6ff; }
 
-    .btn-equals {
-      background: #e94560;
-      color: white;
+    /* Control buttons (AC, DEG, paren) */
+    .ctrl {
+      background: #21262d;
+      color: #8b949e;
+      font-size: 13px;
+    }
+    .ctrl:hover { background: #30363d; color: #e6edf3; }
+
+    /* 2nd toggle button */
+    .btn-2nd {
+      background: #1c1433;
+      color: #a371f7;
+      font-weight: 700;
+      font-size: 13px;
+      border: 1px solid #6e40c9;
+    }
+    .btn-2nd:hover { background: #2a1f4e; }
+    .btn-2nd.on { background: #6e40c9; color: #fff; border-color: #6e40c9; }
+
+    /* DEG/RAD button */
+    .btn-angle {
+      background: #0f2419;
+      color: #3fb950;
+      font-weight: 700;
+      font-size: 12px;
+      border: 1px solid #238636;
+    }
+    .btn-angle:hover { background: #1a3627; }
+
+    /* Constant buttons */
+    .const {
+      background: #1c2128;
+      color: #f0883e;
+      font-weight: 700;
+      font-size: 16px;
+      border: 1px solid #30363d;
+    }
+    .const:hover { background: #2a1f0f; border-color: #f0883e; }
+
+    /* AC button */
+    .clear {
+      background: #3c1010;
+      color: #f85149;
+      font-weight: 700;
+    }
+    .clear:hover { background: #5c1a1a; }
+
+    /* Backspace button */
+    .back {
+      background: #1c1505;
+      color: #f0883e;
+      font-size: 17px;
+    }
+    .back:hover { background: #2d2008; }
+
+    /* Equals button */
+    .eq {
+      background: #238636;
+      color: #fff;
+      font-size: 22px;
+      font-weight: 700;
       grid-column: span 2;
     }
-
-    .btn-equals:hover { background: #ff5577; }
-
-    .btn-function {
-      background: #0f3460;
-      color: #a0aec0;
-    }
-
-    .btn-function:hover { background: #1a4a80; color: #e2e8f0; }
-
-    .btn-zero {
-      grid-column: span 2;
-    }
+    .eq:hover { background: #2ea043; }
   </style>
 </head>
 <body>
-  <div class="calculator">
-    <div class="display">
-      <div class="expression" id="expression"></div>
-      <div class="result" id="result">0</div>
+<div class="calculator">
+  <div class="display">
+    <div class="mode-row">
+      <span class="badge badge-angle" id="badge-angle">DEG</span>
+      <span class="badge badge-2nd" id="badge-2nd">2nd</span>
     </div>
-    <div class="buttons">
-      <button class="btn-function" onclick="clearAll()">AC</button>
-      <button class="btn-function" onclick="toggleSign()">+/-</button>
-      <button class="btn-function" onclick="percent()">%</button>
-      <button class="btn-operator" onclick="inputOperator('/')">÷</button>
-
-      <button class="btn-number" onclick="inputNumber('7')">7</button>
-      <button class="btn-number" onclick="inputNumber('8')">8</button>
-      <button class="btn-number" onclick="inputNumber('9')">9</button>
-      <button class="btn-operator" onclick="inputOperator('*')">×</button>
-
-      <button class="btn-number" onclick="inputNumber('4')">4</button>
-      <button class="btn-number" onclick="inputNumber('5')">5</button>
-      <button class="btn-number" onclick="inputNumber('6')">6</button>
-      <button class="btn-operator" onclick="inputOperator('-')">−</button>
-
-      <button class="btn-number" onclick="inputNumber('1')">1</button>
-      <button class="btn-number" onclick="inputNumber('2')">2</button>
-      <button class="btn-number" onclick="inputNumber('3')">3</button>
-      <button class="btn-operator" onclick="inputOperator('+')">+</button>
-
-      <button class="btn-number btn-zero" onclick="inputNumber('0')">0</button>
-      <button class="btn-number" onclick="inputDot()">.</button>
-      <button class="btn-equals" onclick="calculate()">=</button>
-    </div>
+    <div class="expr" id="expr"></div>
+    <div class="result" id="result">0</div>
   </div>
 
-  <script>
-    let current = '0';
-    let previous = '';
-    let operator = null;
-    let shouldReset = false;
+  <div class="buttons">
+    <!-- Row 1: Control -->
+    <button class="btn-2nd" id="btn-2nd" onclick="toggle2nd()">2nd</button>
+    <button class="btn-angle" id="btn-angle" onclick="toggleAngle()">DEG</button>
+    <button class="clear" onclick="clearAll()">AC</button>
+    <button class="back" onclick="backspace()">⌫</button>
+    <button class="ctrl" onclick="smartParen()">( )</button>
 
-    const resultEl = document.getElementById('result');
-    const expressionEl = document.getElementById('expression');
+    <!-- Row 2: Trig -->
+    <button class="fn" id="btn-sin" onclick="pressFunc('sin')">sin</button>
+    <button class="fn" id="btn-cos" onclick="pressFunc('cos')">cos</button>
+    <button class="fn" id="btn-tan" onclick="pressFunc('tan')">tan</button>
+    <button class="fn" id="btn-log" onclick="pressFunc('log')">log</button>
+    <button class="fn" id="btn-ln" onclick="pressFunc('ln')">ln</button>
 
-    function updateDisplay() {
-      resultEl.textContent = current;
+    <!-- Row 3: Power/Root -->
+    <button class="fn" id="btn-sq" onclick="pressPostfix('sq')">x²</button>
+    <button class="fn" onclick="pressOp('^','^')">xʸ</button>
+    <button class="fn" id="btn-sqrt" onclick="pressFunc('sqrt')">√x</button>
+    <button class="fn" onclick="pressFunc('abs')">|x|</button>
+    <button class="fn" onclick="pressNFact()">n!</button>
+
+    <!-- Row 4: Constants / misc -->
+    <button class="const" onclick="pressConst('PI','π')">π</button>
+    <button class="const" onclick="pressConst('E','e')">e</button>
+    <button class="ctrl" onclick="pressEE()">EE</button>
+    <button class="ctrl" onclick="pressInverse()">1/x</button>
+    <button class="ctrl" onclick="pressPostfix('pct')">%</button>
+
+    <!-- Row 5 -->
+    <button class="n" onclick="pressNum('7')">7</button>
+    <button class="n" onclick="pressNum('8')">8</button>
+    <button class="n" onclick="pressNum('9')">9</button>
+    <button class="op" onclick="pressOp('/','÷')">÷</button>
+    <button class="ctrl" onclick="pressOp(' mod ',' mod ')">mod</button>
+
+    <!-- Row 6 -->
+    <button class="n" onclick="pressNum('4')">4</button>
+    <button class="n" onclick="pressNum('5')">5</button>
+    <button class="n" onclick="pressNum('6')">6</button>
+    <button class="op" onclick="pressOp('*','×')">×</button>
+    <button class="ctrl" onclick="toggleSign()">+/−</button>
+
+    <!-- Row 7 -->
+    <button class="n" onclick="pressNum('1')">1</button>
+    <button class="n" onclick="pressNum('2')">2</button>
+    <button class="n" onclick="pressNum('3')">3</button>
+    <button class="op" onclick="pressOp('-','−')">−</button>
+    <button class="op" onclick="pressOp('+','+')">+</button>
+
+    <!-- Row 8 -->
+    <button class="n" style="grid-column:span 2" onclick="pressNum('0')">0</button>
+    <button class="n" onclick="pressDot()">.</button>
+    <button class="eq" onclick="calculate()">=</button>
+  </div>
+</div>
+
+<script>
+  // ─── State ───────────────────────────────────────────────────────────────
+  // Each token: { m: mathStr, d: dispStr, p: parenDelta }
+  let tokens    = [];
+  let lastResult = null;
+  let justCalc   = false;
+  let isRad      = false;
+  let is2nd      = false;
+
+  const exprEl   = document.getElementById('expr');
+  const resultEl = document.getElementById('result');
+
+  // ─── Token helpers ───────────────────────────────────────────────────────
+  const mathStr  = () => tokens.map(t => t.m).join('');
+  const dispStr  = () => tokens.map(t => t.d).join('');
+  const parenDep = () => tokens.reduce((s, t) => s + (t.p || 0), 0);
+  const push     = (m, d, p = 0) => tokens.push({ m, d, p });
+
+  function endsWithVal() {
+    if (!tokens.length) return false;
+    return /[\d.)π]$/.test(tokens[tokens.length - 1].m);
+  }
+
+  // ─── Display ─────────────────────────────────────────────────────────────
+  function fmtNum(n) {
+    if (typeof n !== 'number' || isNaN(n)) return 'Error';
+    if (!isFinite(n)) return n > 0 ? '∞' : '-∞';
+    if (Number.isInteger(n) && Math.abs(n) < 1e15) return String(n);
+    const s = parseFloat(n.toPrecision(12)).toString();
+    return s.length > 16 ? n.toExponential(8) : s;
+  }
+
+  function showResult(val, preview = false) {
+    const s = typeof val === 'number' ? fmtNum(val) : String(val);
+    resultEl.textContent = s;
+    resultEl.className = 'result'
+      + (s.length > 18 ? ' sm' : s.length > 13 ? ' md' : '')
+      + (preview ? ' preview' : '');
+  }
+
+  function render() {
+    exprEl.textContent = dispStr();
+    if (!justCalc && tokens.length) {
+      const depth = Math.max(0, parenDep());
+      const val = evaluate(mathStr() + ')'.repeat(depth));
+      if (val !== null && typeof val === 'number' && !isNaN(val) && isFinite(val)) {
+        showResult(val, true);
+        return;
+      }
     }
+    if (!tokens.length) {
+      resultEl.textContent = '0';
+      resultEl.className = 'result';
+    }
+  }
 
-    function inputNumber(num) {
-      if (shouldReset) {
-        current = num;
-        shouldReset = false;
+  // ─── Math evaluator ──────────────────────────────────────────────────────
+  function factorial(n) {
+    n = Math.round(n);
+    if (n < 0 || !isFinite(n)) return NaN;
+    if (n > 170) return Infinity;
+    let r = 1;
+    for (let i = 2; i <= n; i++) r *= i;
+    return r;
+  }
+
+  function evaluate(expr) {
+    if (!expr || !expr.trim()) return null;
+    let s = expr
+      .replace(/\^/g, '**')
+      .replace(/\bmod\b/g, '%');
+
+    const sin  = isRad ? Math.sin  : x => Math.sin(x  * Math.PI / 180);
+    const cos  = isRad ? Math.cos  : x => Math.cos(x  * Math.PI / 180);
+    const tan  = isRad ? Math.tan  : x => Math.tan(x  * Math.PI / 180);
+    const asin = isRad ? Math.asin : x => Math.asin(x) * 180 / Math.PI;
+    const acos = isRad ? Math.acos : x => Math.acos(x) * 180 / Math.PI;
+    const atan = isRad ? Math.atan : x => Math.atan(x) * 180 / Math.PI;
+
+    try {
+      // eslint-disable-next-line no-new-func
+      return new Function(
+        'sin','cos','tan','asin','acos','atan',
+        'log10','ln','sqrt','cbrt','abs','exp','fact',
+        '"use strict"; return (' + s + ');'
+      )(sin, cos, tan, asin, acos, atan,
+        Math.log10, Math.log, Math.sqrt, Math.cbrt, Math.abs, Math.exp, factorial);
+    } catch(e) { return null; }
+  }
+
+  // ─── Input handlers ──────────────────────────────────────────────────────
+  function resetIfJustCalc() {
+    if (justCalc) {
+      tokens = [];
+      justCalc = false;
+      resultEl.textContent = '0';
+      resultEl.className = 'result';
+    }
+  }
+
+  function pressNum(n) {
+    resetIfJustCalc();
+    push(n, n);
+    render();
+  }
+
+  function pressDot() {
+    resetIfJustCalc();
+    const m = mathStr();
+    const lastNum = (m.match(/[\d.]*$/) || [''])[0];
+    if (!lastNum.includes('.')) push(lastNum ? '.' : '0.', lastNum ? '.' : '0.');
+    render();
+  }
+
+  function pressOp(mOp, dOp) {
+    if (justCalc) {
+      if (lastResult !== null) {
+        const s = fmtNum(lastResult);
+        tokens = [{ m: s, d: s, p: 0 }];
       } else {
-        current = current === '0' ? num : current + num;
-        if (current.length > 12) return;
+        tokens = [];
       }
-      updateDisplay();
+      justCalc = false;
+      resultEl.className = resultEl.className.replace(' preview','');
     }
+    if (!tokens.length && mOp !== '-') push('0','0');
+    push(mOp, dOp);
+    render();
+  }
 
-    function inputDot() {
-      if (shouldReset) { current = '0.'; shouldReset = false; }
-      else if (!current.includes('.')) current += '.';
-      updateDisplay();
+  function pressFunc(name) {
+    const normal = {
+      sin:  ['sin(',  'sin(' ],
+      cos:  ['cos(',  'cos(' ],
+      tan:  ['tan(',  'tan(' ],
+      log:  ['log10(','log(' ],
+      ln:   ['ln(',   'ln('  ],
+      sqrt: ['sqrt(', '√('   ],
+      abs:  ['abs(',  '|'    ],
+    };
+    const inv2nd = {
+      sin:  ['asin(', 'sin⁻¹('],
+      cos:  ['acos(', 'cos⁻¹('],
+      tan:  ['atan(', 'tan⁻¹('],
+      log:  ['10**(', '10^('  ],
+      ln:   ['exp(',  'eˣ('   ],
+      sqrt: ['cbrt(', '∛('    ],
+      abs:  ['abs(',  '|'     ],
+    };
+    const [mName, dName] = (is2nd ? inv2nd : normal)[name] || [name+'(', name+'('];
+    resetIfJustCalc();
+    if (endsWithVal()) push('*','×');
+    push(mName, dName, 1);
+    render();
+  }
+
+  function pressPostfix(type) {
+    if (!tokens.length) return;
+    if (type === 'sq')  push(is2nd ? '**3' : '**2', is2nd ? '³' : '²');
+    if (type === 'pct') push('/100', '%');
+    render();
+  }
+
+  function pressConst(name, disp) {
+    resetIfJustCalc();
+    if (endsWithVal()) push('*','×');
+    push(`(Math.${name})`, disp);
+    render();
+  }
+
+  function pressEE() {
+    resetIfJustCalc();
+    if (!endsWithVal()) push('1','1');
+    push('*(10**(', '×10^(', 1);
+    render();
+  }
+
+  // Immediately apply 1/x to current expression value
+  function pressInverse() {
+    const m = mathStr() || fmtNum(lastResult ?? 0);
+    const d = dispStr() || fmtNum(lastResult ?? 0);
+    if (!m) return;
+    const closeStr = ')'.repeat(Math.max(0, parenDep()));
+    const val = evaluate(m + closeStr);
+    if (val === null || isNaN(val)) { showResult('Error'); return; }
+    const inv = 1 / val;
+    const s = fmtNum(inv);
+    exprEl.textContent = `1/(${d}${closeStr})`;
+    showResult(inv);
+    lastResult = inv;
+    tokens = [{ m: s, d: s, p: 0 }];
+    justCalc = true;
+  }
+
+  // Immediately apply n! to current expression value
+  function pressNFact() {
+    const m = mathStr() || fmtNum(lastResult ?? 0);
+    const d = dispStr() || fmtNum(lastResult ?? 0);
+    if (!m) return;
+    const closeStr = ')'.repeat(Math.max(0, parenDep()));
+    const inner = evaluate(m + closeStr);
+    if (inner === null || isNaN(inner)) { showResult('Error'); return; }
+    const val = factorial(inner);
+    const s = fmtNum(val);
+    exprEl.textContent = `(${d}${closeStr})!`;
+    showResult(val);
+    lastResult = val;
+    tokens = [{ m: s, d: s, p: 0 }];
+    justCalc = true;
+  }
+
+  function smartParen() {
+    resetIfJustCalc();
+    const depth = parenDep();
+    if (depth > 0 && endsWithVal()) {
+      push(')', ')', -1);
+    } else {
+      if (endsWithVal()) push('*','×');
+      push('(', '(', 1);
     }
+    render();
+  }
 
-    function inputOperator(op) {
-      if (operator && !shouldReset) calculate();
-      previous = current;
-      operator = op;
-      shouldReset = true;
-      const symbols = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-      expressionEl.textContent = `${previous} ${symbols[op]}`;
+  function toggleSign() {
+    if (justCalc && lastResult !== null) {
+      lastResult = -lastResult;
+      const s = fmtNum(lastResult);
+      tokens = [{ m: s, d: s, p: 0 }];
+      showResult(lastResult);
+      return;
     }
-
-    function calculate() {
-      if (!operator || shouldReset) return;
-      const a = parseFloat(previous);
-      const b = parseFloat(current);
-      const symbols = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-      expressionEl.textContent = `${previous} ${symbols[operator]} ${current} =`;
-      let result;
-      switch (operator) {
-        case '+': result = a + b; break;
-        case '-': result = a - b; break;
-        case '*': result = a * b; break;
-        case '/': result = b === 0 ? 'Error' : a / b; break;
-      }
-      current = result === 'Error' ? 'Error' : String(parseFloat(result.toFixed(10)));
-      operator = null;
-      shouldReset = true;
-      updateDisplay();
+    if (!tokens.length) return;
+    const m = mathStr();
+    if (/^-?[\d.]+$/.test(m)) {
+      const neg = m.startsWith('-') ? m.slice(1) : '-' + m;
+      tokens = [{ m: neg, d: neg, p: 0 }];
+    } else {
+      // Wrap entire expression in -(...)
+      const d = dispStr();
+      const depth = parenDep();
+      const close = ')'.repeat(Math.max(0, depth));
+      tokens = [{ m: `-(${m}${close})`, d: `-(${d}${close})`, p: 0 }];
     }
+    render();
+  }
 
-    function clearAll() {
-      current = '0';
-      previous = '';
-      operator = null;
-      shouldReset = false;
-      expressionEl.textContent = '';
-      updateDisplay();
+  function calculate() {
+    if (!tokens.length) return;
+    const depth = Math.max(0, parenDep());
+    const closeStr = ')'.repeat(depth);
+    const fullM = mathStr() + closeStr;
+    const fullD = dispStr() + closeStr;
+
+    const val = evaluate(fullM);
+    exprEl.textContent = fullD + ' =';
+
+    if (val !== null && typeof val === 'number' && !isNaN(val)) {
+      showResult(val);
+      lastResult = val;
+      const s = fmtNum(val);
+      tokens = [{ m: s, d: s, p: 0 }];
+    } else {
+      resultEl.textContent = 'Error';
+      resultEl.className = 'result md';
+      lastResult = null;
+      tokens = [];
     }
+    justCalc = true;
+  }
 
-    function toggleSign() {
-      current = String(parseFloat(current) * -1);
-      updateDisplay();
+  function clearAll() {
+    tokens = [];
+    lastResult = null;
+    justCalc = false;
+    exprEl.textContent = '';
+    resultEl.textContent = '0';
+    resultEl.className = 'result';
+  }
+
+  function backspace() {
+    if (justCalc) { clearAll(); return; }
+    if (!tokens.length) return;
+    tokens.pop();
+    if (!tokens.length) {
+      exprEl.textContent = '';
+      resultEl.textContent = '0';
+      resultEl.className = 'result';
+    } else {
+      render();
     }
+  }
 
-    function percent() {
-      current = String(parseFloat(current) / 100);
-      updateDisplay();
+  // ─── Mode toggles ────────────────────────────────────────────────────────
+  function toggle2nd() {
+    is2nd = !is2nd;
+    document.getElementById('btn-2nd').classList.toggle('on', is2nd);
+    document.getElementById('badge-2nd').classList.toggle('on', is2nd);
+    const labels = is2nd
+      ? { 'btn-sin':'sin⁻¹', 'btn-cos':'cos⁻¹', 'btn-tan':'tan⁻¹',
+          'btn-log':'10^x',   'btn-ln':'eˣ',
+          'btn-sq':'x³',      'btn-sqrt':'∛x' }
+      : { 'btn-sin':'sin',   'btn-cos':'cos',   'btn-tan':'tan',
+          'btn-log':'log',    'btn-ln':'ln',
+          'btn-sq':'x²',      'btn-sqrt':'√x' };
+    for (const [id, text] of Object.entries(labels)) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
     }
+  }
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key >= '0' && e.key <= '9') inputNumber(e.key);
-      else if (e.key === '.') inputDot();
-      else if (e.key === '+') inputOperator('+');
-      else if (e.key === '-') inputOperator('-');
-      else if (e.key === '*') inputOperator('*');
-      else if (e.key === '/') { e.preventDefault(); inputOperator('/'); }
-      else if (e.key === 'Enter' || e.key === '=') calculate();
-      else if (e.key === 'Escape') clearAll();
-      else if (e.key === 'Backspace') {
-        if (current.length > 1) current = current.slice(0, -1);
-        else current = '0';
-        updateDisplay();
-      }
-    });
-  </script>
+  function toggleAngle() {
+    isRad = !isRad;
+    const label = isRad ? 'RAD' : 'DEG';
+    document.getElementById('badge-angle').textContent = label;
+    document.getElementById('btn-angle').textContent = label;
+    render(); // recalculate live preview with new mode
+  }
+
+  // ─── Keyboard support ────────────────────────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key >= '0' && e.key <= '9') { pressNum(e.key); return; }
+    switch (e.key) {
+      case '.': pressDot(); break;
+      case '+': pressOp('+', '+'); break;
+      case '-': pressOp('-', '−'); break;
+      case '*': pressOp('*', '×'); break;
+      case '/': e.preventDefault(); pressOp('/', '÷'); break;
+      case '^': pressOp('^', '^'); break;
+      case '%': pressPostfix('pct'); break;
+      case '(': resetIfJustCalc(); if (endsWithVal()) push('*','×'); push('(','(',1); render(); break;
+      case ')': if (parenDep() > 0) { push(')',')',-1); render(); } break;
+      case 'Enter':
+      case '=': calculate(); break;
+      case 'Escape': clearAll(); break;
+      case 'Backspace': backspace(); break;
+    }
+  });
+</script>
 </body>
 </html>
